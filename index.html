@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>城邦争霸 · 现代沙盒版</title>
+  <link rel="stylesheet" href="game-shell.css?v=013f7019eb7bdde8">
+  
+<meta name="game-build" content="2b1897cd733875a9"></head>
+<body>
+  <div class="stage-root">
+    <canvas id="battleCanvas" aria-label="城邦争霸战场"></canvas>
+
+    <!-- ===================================================
+         Slim Top Bar (Clean, Uncluttered)
+         =================================================== -->
+    <header class="topbar surface">
+      <div class="brand-group">
+        <span class="brand-title">城邦争霸</span>
+        <span id="modeBadge" class="mode-badge badge-editor">地图工坊</span>
+      </div>
+
+      <!-- Battle Territory Balance & Speed -->
+      <div id="territoryBarWrap" class="territory-wrap hidden">
+        <div id="territoryBar" class="territory-bar"></div>
+        <span id="battleClock" class="mono-pill">00:00</span>
+      </div>
+
+      <!-- Editor Primary Controls -->
+      <div id="editorTopControls" class="top-actions">
+        <button id="btnRandomMap" title="按当前格局与地貌重新随机生成地图">随机生成</button>
+        <button id="btnLaunchSpectate" class="btn-ocean">开始观战</button>
+        <select id="playAsFaction" title="选择亲自统帅的阵营"></select>
+        <button id="btnLaunchPlay" class="btn-primary">亲自出征</button>
+      </div>
+
+      <!-- Battle / Spectator Primary Controls -->
+      <div id="battleTopControls" class="top-actions hidden">
+        <div class="speed-bar" title="变速控制（空格暂停）">
+          <button class="speed-btn" data-speed="pause">暂停</button>
+          <button class="speed-btn" data-speed="0.5">0.5×</button>
+          <button class="speed-btn active" data-speed="1">1×</button>
+          <button class="speed-btn" data-speed="2">2×</button>
+          <button class="speed-btn" data-speed="4">4×</button>
+          <button class="speed-btn" data-speed="8">8×</button>
+        </div>
+        <button id="btnBattleRandom" title="生成新随机地图并开战">换图</button>
+        <button id="btnBackEditor">编辑器</button>
+      </div>
+
+      <!-- Utility Group -->
+      <div class="top-actions">
+        <span id="fpsCounter" class="fps-pill" title="实时帧率">60 FPS</span>
+        <button id="btnFitCamera" title="复位全图视角（滚轮缩放 / 方向键或中键拖拽）">复位</button>
+        <button id="btnToggleAudio" title="开关音效">音效关</button>
+      </div>
+    </header>
+
+    <!-- ===================================================
+         Editor: Single Sleek Tabbed Left Drawer
+         =================================================== -->
+    <aside id="editorDrawer" class="drawer drawer-left surface">
+      <div class="tab-strip" id="editorTabs">
+        <button class="tab-btn active" data-ed-tab="map">地图</button>
+        <button class="tab-btn" data-ed-tab="build">建造</button>
+        <button class="tab-btn" data-ed-tab="factions">势力</button>
+        <button class="tab-btn" data-ed-tab="library">存档</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab 1: Map Generator -->
+        <div class="tab-pane" data-ed-pane="map">
+          <div class="field-grid">
+            <label>地形格局
+              <select id="genTemplate">
+                <optgroup label="复杂随机地图">
+                  <option value="archipelago">群岛海战</option>
+                  <option value="continent">翡翠大陆</option>
+                  <option value="straits">双峡争霸</option>
+                  <option value="citadel">王座之环</option>
+                  <option value="highlands">裂谷高地</option>
+                  <option value="canyon">绝壁峡谷</option>
+                  <option value="fjord">千岛峡湾</option>
+                </optgroup>
+                <optgroup label="原版经典地图">
+                  <option value="classic_highlands">原版 · 辽阔高地</option>
+                  <option value="classic_99">原版 · 四国会战</option>
+                  <option value="classic_8">原版 · 帝国帝都决战</option>
+                  <option value="classic_7">原版 · 战场风云</option>
+                  <option value="classic_5">原版 · 西港攻防战</option>
+                  <option value="classic_4">原版 · 前线争夺</option>
+                  <option value="classic_3">原版 · 大陆桥头堡</option>
+                  <option value="classic_15">原版 · 北境资源</option>
+                  <option value="classic_16">原版 · 纵深攻防</option>
+                  <option value="classic_14">原版 · 交错战线</option>
+                  <option value="classic_13">原版 · 东境据点</option>
+                  <option value="classic_6">原版 · 沿岸征战</option>
+                  <option value="classic_22">原版 · 北境拓展</option>
+                  <option value="classic_1">原版 · 兵临城下</option>
+                  <option value="classic_2">原版 · 乱世烽火</option>
+                  <option value="classic_11">原版 · 南境立足</option>
+                  <option value="classic_21">原版 · 北方门户</option>
+                </optgroup>
+              </select>
+            </label>
+            <label>地貌风格
+              <select id="genBiome">
+                <option value="emerald">翡翠平原</option>
+                <option value="nordic">凛冬雪原</option>
+                <option value="crimson">赤焰荒原</option>
+                <option value="twilight">暗影高地</option>
+              </select>
+            </label>
+            <label>参战势力
+              <select id="genFactionCount">
+                <option value="4" selected>四国混战</option>
+                <option value="3">三国鼎立</option>
+                <option value="2">双雄对决</option>
+                <option value="original">原版战役势力</option>
+              </select>
+            </label>
+            <label>地图名称
+              <input id="mapNameInput" type="text" placeholder="自定义图名">
+            </label>
+          </div>
+          <div class="inline-row">
+            <input id="genSeed" type="text" placeholder="随机种子">
+            <button id="btnApplySeed">应用种子</button>
+          </div>
+          <label class="toggle-row" title="开启后每 75–95 秒随机触发悬赏令、血月、寒潮、圣光赐福、秘境圣匣与决战时刻等事件">
+            <input id="chkDynamicEvents" type="checkbox" checked>
+            <span>启用动态战场事件</span>
+          </label>
+          <p class="subtle-note" id="templateDesc"></p>
+        </div>
+
+        <!-- Tab 2: Tools & Entity Palette -->
+        <div class="tab-pane hidden" data-ed-pane="build">
+          <div class="pane-head">
+            <span>操作工具</span>
+            <button id="btnUndo" class="btn-ghost">撤销</button>
+          </div>
+          <div id="editorTools" class="tool-grid"></div>
+          <button id="btnAutoRoads" class="full-btn">重连全图路网与桥梁</button>
+
+          <div class="pane-head" style="margin-top:4px">
+            <span>摆放归属</span>
+          </div>
+          <div id="placeOwnerBar" class="owner-row"></div>
+
+          <div class="pane-head" style="margin-top:4px">
+            <span>据点与防御塔</span>
+          </div>
+          <div id="entityPalette" class="palette-grid"></div>
+        </div>
+
+        <!-- Tab 3: Faction Diplomacy & AI -->
+        <div class="tab-pane hidden" data-ed-pane="factions">
+          <p class="subtle-note">统一噩梦难度（全兵种混编 · 弱势联手牵制 · 伺机偷袭）。同字母阵营结为同盟。</p>
+          <div id="factionSetupList" class="stack-list"></div>
+        </div>
+
+        <!-- Tab 4: Map Library & JSON -->
+        <div class="tab-pane hidden" data-ed-pane="library">
+          <div class="inline-row">
+            <button id="btnSaveMap" class="btn-primary" style="flex:1">保存当前图</button>
+            <button id="btnExportJson">导出</button>
+            <button id="btnImportJson">导入</button>
+            <input id="importJsonFile" type="file" accept=".json" class="hidden">
+          </div>
+          <div id="savedMapsList" class="stack-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Editor: Contextual Floating Selected-Entity Popover -->
+    <div id="editorSelectionCard" class="floating-card surface hidden">
+      <div class="card-head">
+        <strong id="edSelTitle">选中物体</strong>
+        <button id="btnCloseEdSel" class="icon-close" title="取消选择">×</button>
+      </div>
+      <div id="selectedInspector"></div>
+    </div>
+
+    <!-- ===================================================
+         Battle / Spectator: Slim Collapsible Tabbed Right Panel
+         =================================================== -->
+    <button id="btnExpandRight" class="expand-pill surface hidden" title="展开战局面板">战局面板</button>
+
+    <aside id="battleRightPanel" class="drawer drawer-right surface hidden">
+      <div class="tab-strip">
+        <button class="tab-btn active" data-bt-tab="ranks">势力</button>
+        <button class="tab-btn" data-bt-tab="intel">走势</button>
+        <button class="tab-btn" data-bt-tab="sandbox">沙盒</button>
+        <button id="btnCollapseRight" class="tab-collapse" title="收起面板">收起</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab 1: Factions & Takeover -->
+        <div class="tab-pane" data-bt-pane="ranks">
+          <div id="leaderboardList" class="stack-list"></div>
+        </div>
+
+        <!-- Tab 2: Power Trend & Feed -->
+        <div class="tab-pane hidden" data-bt-pane="intel">
+          <div class="pane-head"><span>实时军力曲线</span></div>
+          <canvas id="trendChart" width="232" height="92"></canvas>
+          <div class="pane-head" style="margin-top:6px"><span>战地简报</span></div>
+          <div id="warFeed" class="war-feed"></div>
+        </div>
+
+        <!-- Tab 3: Sandbox Controls -->
+        <div class="tab-pane hidden" data-bt-pane="sandbox">
+          <div class="pane-head"><span>战局干预</span></div>
+          <select id="godTargetFaction" class="full-input"></select>
+          <div class="inline-row">
+            <button id="btnGodGold" style="flex:1">赐金 +500</button>
+            <button id="btnGodMana" style="flex:1">满魔充能</button>
+          </div>
+          <button id="btnGodAllFfa" class="full-btn">全员解除同盟（混战）</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Clean Active Dynamic Event Pill (Visible ONLY while an event is active) -->
+    <div id="eventBanner" class="event-banner surface hidden" aria-live="polite">
+      <span id="eventDot" class="event-dot"></span>
+      <strong id="eventTitle">血月狂潮</strong>
+      <span id="eventDesc" class="event-desc">全图近战伤害 +20% · 附带 +15% 吸血</span>
+      <span id="eventTimer" class="event-timer">35s</span>
+    </div>
+
+    <!-- ===================================================
+         Unit / Building Detail Card (Bottom-Left — Works in Spectator & Play!)
+         =================================================== -->
+    <section id="unitInfoCard" class="info-card surface hidden" aria-live="polite">
+      <div class="info-head">
+        <canvas id="infoPortrait" width="44" height="44"></canvas>
+        <div class="info-title-wrap">
+          <div class="info-name-row">
+            <strong id="infoName">近卫步兵</strong>
+            <span id="infoOwnerTag" class="owner-tag">翡翠</span>
+          </div>
+          <div id="infoSubLine" class="info-sub">Lv.1 · 存活 8/8</div>
+        </div>
+        <button id="btnCloseInfo" class="icon-close" title="关闭信息卡">×</button>
+      </div>
+      <div class="hp-track"><div id="infoHpFill" class="hp-fill"></div></div>
+      <div id="infoXpWrap" class="xp-wrap hidden">
+        <div class="xp-track"><div id="infoXpFill" class="xp-fill"></div></div>
+        <span id="infoXpLabel" class="xp-label">XP 0/100</span>
+      </div>
+      <div id="infoStatusRow" class="chip-row"></div>
+      <div id="infoStatsGrid" class="stats-grid"></div>
+      <div id="infoTraitsRow" class="chip-row"></div>
+    </section>
+
+    <!-- ===================================================
+         Bottom Command Dock (Player Control Only)
+         =================================================== -->
+    <footer id="commandDock" class="command-dock surface hidden">
+      <div class="dock-meta">
+        <div class="res-strip">
+          <span class="res-pill"><i class="dot dot-gold"></i><b id="dockGold">350</b></span>
+          <span class="res-pill"><i class="dot dot-mana"></i><b id="dockMana">90</b></span>
+          <span class="res-pill"><i class="dot dot-pop"></i><b id="dockPop">1/2</b></span>
+        </div>
+        <div class="dock-sel-meta">
+          <strong id="dockSelTitle">统帅部</strong>
+          <small id="dockSelSub"></small>
+        </div>
+        <button id="btnRelinquish" class="btn-ghost">AI 托管</button>
+      </div>
+
+      <div class="dock-main">
+        <div id="dockActions" class="dock-actions"></div>
+        <div id="dockSpells" class="dock-spells"></div>
+      </div>
+    </footer>
+
+    <!-- ===================================================
+         Interactive Minimap (Bottom-Right)
+         =================================================== -->
+    <div id="minimapBox" class="minimap-box surface">
+      <canvas id="minimapCanvas" width="210" height="132" title="点击或拖动小地图快速跳转视角"></canvas>
+    </div>
+
+    <!-- Clean Toast -->
+    <div id="toast" class="toast" role="status"></div>
+
+    <!-- Match Finished Modal -->
+    <div id="resultModal" class="modal-overlay hidden">
+      <div class="result-card surface">
+        <h2 id="resTitle">战争终结</h2>
+        <p id="resSub"></p>
+        <div id="resTable" class="res-table"></div>
+        <div class="res-actions">
+          <button id="btnResReplay" class="btn-primary">原图再战</button>
+          <button id="btnResRandom" class="btn-ocean">新图观战</button>
+          <button id="btnResEditor">返回工坊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game-shell.js?v=d47acaf580f98e48" defer></script>
+</body>
+</html>
